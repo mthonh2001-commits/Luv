@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mật Mã Morse Tình Yêu</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        h1 {
+            color: #58a6ff;
+            font-size: 1.6rem;
+            margin-top: 0;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+        .subtitle {
+            color: #8b949e;
+            font-size: 0.9rem;
+            margin-bottom: 25px;
+        }
+        .input-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            color: #8b949e;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #f0f6fc;
+            padding: 12px;
+            font-family: inherit;
+            font-size: 1rem;
+            resize: none;
+            transition: border-color 0.2s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #58a6ff;
+        }
+        .btn {
+            width: 100%;
+            background: #238636;
+            color: #ffffff;
+            border: none;
+            padding: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-bottom: 20px;
+        }
+        .btn:hover {
+            background: #2ea043;
+        }
+        .output-box {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 15px;
+            min-height: 80px;
+            word-break: break-all;
+            font-size: 1.2rem;
+            color: #ff79c6;
+            letter-spacing: 2px;
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .hint-box {
+            margin-top: 20px;
+            padding: 12px;
+            background: rgba(88, 166, 255, 0.1);
+            border: 1px dashed #58a6ff;
+            border-radius: 6px;
+            color: #58a6ff;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+        .secret-reveal {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(244, 63, 94, 0.1);
+            border: 1px solid #f43f5e;
+            border-radius: 6px;
+            color: #f43f5e;
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>BỘ GIẢI MÃ TÍN HIỆU 📡</h1>
+        <div class="subtitle">Dự án giải mã tần số sóng vô tuyến điện số 102</div>
+
+        <div class="input-group">
+            <label for="textInput">Nhập văn bản cần mã hóa:</label>
+            <textarea id="textInput" placeholder="Ví dụ: SOS, HELLO, hoặc một cái tên..."></textarea>
+        </div>
+
+        <button class="btn" onclick="convertToMorse()">MÃ HÓA TÍN HIỆU</button>
+
+        <div class="input-group">
+            <label>Kết quả mã Morse:</label>
+            <div id="morseOutput" class="output-box">... --- ...</div>
+        </div>
+
+        <div id="extraContent"></div>
+    </div>
+
+    <script>
+        // Bảng tra cứu mã Morse cơ bản
+        const morseCode = {
+            'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.',
+            'G': '--.', 'H': '....', 'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..',
+            'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.',
+            'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-',
+            'Y': '-.--', 'Z': '--..',
+            '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....',
+            '6': '-....', '7': '--...', '8': '---..', '9': '----.', '0': '-----',
+            ' ': '/'
+        };
+
+        // Hàm xóa dấu tiếng Việt để mã hóa không lỗi
+        function removeVietnameseTones(str) {
+            str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g,"a"); 
+            str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g,"e"); 
+            str = str.replace(/ì|í|ị|ỉ|ĩ/g,"i"); 
+            str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g,"o"); 
+            str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g,"u"); 
+            str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g,"y"); 
+            str = str.replace(/đ/g,"d");
+            str = str.replace(/À|Á|Ạ|Ả|Ã|Â|Ầ|Ấ|Ậ|Ẩ|Ẫ|Ă|Ằ|Ắ|Ặ|Ẳ|Ẵ/g, "A");
+            str = str.replace(/È|É|Ạ|Ẻ|Ẽ|Ê|Ề|Ế|Ệ|Ể|Ễ/g, "E");
+            str = str.replace(/Ì|Í|Ị|Ỉ|Ĩ/g, "I");
+            str = str.replace(/Ò|Ó|Ọ|Ỏ|Õ|Ô|Ồ|Ố|Ộ|Ổ|Ỗ|Ơ|Ờ|Ớ|Ợ|Ở|Ỡ/g, "O");
+            str = str.replace(/Ù|Ú|Ụ|Ủ|Ũ|Ư|Ừ|Ứ|Ự|Ử|Ữ/g, "U");
+            str = str.replace(/Ỳ|Ý|Ạ|Ỷ|Ỹ/g, "Y");
+            str = str.replace(/Đ/g, "D");
+            return str;
+        }
+
+        function convertToMorse() {
+            let input = document.getElementById('textInput').value;
+            let cleanInput = removeVietnameseTones(input).toUpperCase();
+            let output = [];
+
+            for (let char of cleanInput) {
+                if (morseCode[char]) {
+                    output.push(morseCode[char]);
+                }
+            }
+
+            let morseResult = output.join(' ');
+            document.getElementById('morseOutput').innerText = morseResult || '... --- ...';
+
+            const extraContent = document.getElementById('extraContent');
+            
+            // KIỂM TRA TỪ KHÓA BÍ MẬT Ở ĐÂY
+            if (cleanInput.includes("THICH") || cleanInput.includes("YEU") || cleanInput.includes("LOVE")) {
+                extraContent.innerHTML = `
+                    <div class="secret-reveal">
+                        <strong>⚠️ PHÁT HIỆN TẦN SỐ ĐỒNG ĐIỆU!</strong><br><br>
+                        Hệ thống nhận thấy bạn đang gửi đi tín hiệu nhịp đập trái tim. 
+                        Mã Morse này đã được gửi thẳng đến trái tim của tớ rồi nhé! 🥰
+                    </div>
+                `;
+            } else {
+                extraContent.innerHTML = `
+                    <div class="hint-box">
+                        💡 <strong>Gợi ý mật mã:</strong> Hãy thử nhập các từ khóa như "YEU", "THICH" hoặc tên của cậu xem hệ thống phản ứng thế nào nhé!
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
